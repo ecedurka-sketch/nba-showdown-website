@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fantasy Showdown — NBA MVP</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#0b1020;--panel:#141c30;--panel2:#1b2740;--line:#2a3856;--txt:#eef3ff;--muted:#9eacc8;--green:#35d39a;--blue:#6da8ff;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,Arial}
+header{padding:22px max(20px,calc((100vw - 1180px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;background:#0e1629}
+.brand{font-weight:800;font-size:21px}.brand span{color:var(--green)}.sub{color:var(--muted);font-size:12px}
+main{max-width:1180px;margin:24px auto;padding:0 18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:650}
+button.primary{background:var(--green);border-color:var(--green);color:#06251b}button.active{border-color:var(--green);color:var(--green)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+h1{font-size:25px;margin:0 0 6px}h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:0 0 10px}
+p{color:var(--muted);margin:5px 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}input,select{width:100%;background:#0d1527;border:1px solid var(--line);color:var(--txt);padding:11px;border-radius:9px;outline:none}
+input:focus,select:focus{border-color:var(--blue)}.field{margin-bottom:12px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.stat{background:#0e172a;border:1px solid var(--line);border-radius:12px;padding:13px}.stat b{font-size:22px;display:block}.stat small{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.scroll{overflow:auto}.pill{font-size:11px;padding:4px 8px;border-radius:30px;background:#20334c;color:#bcd5ff}.free{background:#123b30;color:var(--green)}.locked{color:#ffcf70;background:#42331a}
+.lineup{border:1px solid var(--line);border-radius:12px;padding:14px;background:#101a2e}.lineup.best{border-color:var(--green)}.players{color:var(--muted);font-size:13px;margin:8px 0}
+.notice{padding:11px 13px;border-radius:10px;background:#152d2b;color:#a8f1d6;margin:10px 0}.warn{background:#382522;color:#ffc2b8}.muted{color:var(--muted)}.hidden{display:none}
+@media(max-width:700px){.grid,.grid3{grid-template-columns:1fr}header{padding:16px}.panel{padding:14px}main{margin:16px auto}}
+</style></head>
+<body>
+<header><div><div class="brand">FANTASY <span>SHOWDOWN</span></div><div class="sub">NBA · Ready-made lineups · MVP prototype</div></div><div class="row"><span class="pill">ADMIN PREVIEW</span><button id="resetBtn">Reset demo data</button></div></header>
+<main>
+<div class="tabs">
+<button class="active" data-tab="admin">Admin Panel</button><button data-tab="customer">Customer Marketplace</button><button data-tab="results">Results</button>
+</div>
+<section id="admin">
+<div class="panel"><h1>Match setup</h1><p>Create an NBA Showdown match before adding players and lineups.</p>
+<div class="grid">
+<div class="field"><label>Match name</label><input id="matchName" placeholder="e.g. Lakers vs Warriors"></div>
+<div class="field"><label>Match date / tip-off</label><input id="matchDate" type="datetime-local"></div>
+<div class="field"><label>Salary cap</label><input id="salaryCap" type="number" value="50000"></div>
+<div class="field"><label>Currency / salary unit</label><select id="currency"><option value="$">USD ($)</option><option value="₹">INR (₹)</option></select></div>
+</div><button class="primary" id="saveMatch">Save match</button> <span id="matchStatus" class="muted"></span></div>
+
+<div class="panel"><div class="between"><div><h2>Player pool</h2><p>Import CSV/XLSX or add players manually. Required columns: name, team, position, salary.</p></div><span class="pill" id="playerCount">0 players</span></div>
+<div class="grid">
+<div class="field"><label>Upload player file (.csv, .xlsx)</label><input type="file" id="playerFile" accept=".csv,.xlsx,.xls"></div>
+<div class="field"><label>CSV template</label><button id="downloadPlayers">Download player CSV template</button></div>
+</div>
+<div class="grid3">
+<div class="field"><label>Player name</label><input id="pName" placeholder="Player name"></div><div class="field"><label>Team</label><input id="pTeam" placeholder="LAL"></div><div class="field"><label>Position</label><input id="pPos" placeholder="G / F / C"></div>
+</div><div class="row"><div class="field" style="min-width:180px;flex:1"><label>Salary</label><input id="pSalary" type="number" placeholder="10000"></div><button class="primary" id="addPlayer">Add player</button></div>
+<div class="scroll"><table><thead><tr><th>Player</th><th>Team</th><th>Position</th><th>Salary</th><th></th></tr></thead><tbody id="playersTable"></tbody></table></div>
+</div>
+
+<div class="panel"><div class="between"><div><h2>Lineup upload</h2><p>Upload 20 lineups or enter them one at a time. Captain salary is multiplied by 1.5 for validation.</p></div><span class="pill" id="lineupCount">0 / 20 teams</span></div>
+<div class="field"><label>Upload lineups (.csv, .xlsx)</label><input type="file" id="lineupFile" accept=".csv,.xlsx,.xls"></div>
+<p class="muted">Required columns: team_id, captain, utility1, utility2, utility3, utility4, utility5. Names must match the player pool exactly.</p>
+<div class="grid3">
+<div class="field"><label>Team ID</label><input id="teamId" type="number" value="1" min="1" max="20"></div>
+<div class="field"><label>Captain</label><select id="captain"><option value="">Select captain</option></select></div>
+<div class="field"><label>Utility 1</label><select id="u1"><option value="">Select player</option></select></div>
+<div class="field"><label>Utility 2</label><select id="u2"><option value="">Select player</option></select></div>
+<div class="field"><label>Utility 3</label><select id="u3"><option value="">Select player</option></select></div>
+<div class="field"><label>Utility 4</label><select id="u4"><option value="">Select player</option></select></div>
+<div class="field"><label>Utility 5</label><select id="u5"><option value="">Select player</option></select></div>
+</div><div class="row"><button class="primary" id="saveLineup">Save / update team</button><button id="downloadLineups">Download lineup CSV template</button><button id="clearLineups">Clear all lineups</button></div>
+<div id="validation" class="muted" style="margin-top:12px"></div>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Captain</th><th>Utility players</th><th>Salary used</th><th>Status</th><th></th></tr></thead><tbody id="lineupsTable"></tbody></table></div>
+<div class="row" style="margin-top:14px"><button id="chooseBest">Set selected team as Best Team</button><button class="primary" id="publish">Publish match</button><span id="publishStatus" class="muted"></span></div>
+</div>
+</section>
+
+<section id="customer" class="hidden">
+<div class="panel" id="customerAuth">
+<div class="between"><div><h1>Customer Account</h1><p>Prototype login for testing the customer journey. This is not secure production authentication.</p></div><span id="authState" class="pill">Guest</span></div>
+<div id="authForm" class="grid">
+<div class="field"><label>Customer name</label><input id="customerNameInput" placeholder="Your name"></div>
+<div class="field"><label>Email address</label><input id="customerEmailInput" type="email" placeholder="name@example.com"></div>
+</div>
+<div class="row" id="authActions"><button class="primary" id="customerLogin">Continue as demo customer</button><button id="customerLogout" class="hidden">Log out</button></div>
+<div id="authMessage" class="muted" style="margin-top:8px">Enter a name and email to preview the customer marketplace.</div>
+</div>
+<div class="panel"><div class="between"><div><h1 id="customerMatch">NBA Showdown</h1><p id="customerDate">Match details will appear here.</p></div><span id="pubBadge" class="pill">Not published</span></div>
+<div id="customerNotice" class="notice">Admin must publish a match before customers can view lineups.</div>
+<div id="customerTeams" class="grid"></div>
+</div>
+</section>
+
+<section id="results" class="hidden">
+<div class="panel"><h1>Match results</h1><p>Enter actual fantasy points for each player after the game. This prototype calculates lineup scores from the entered player points.</p>
+<div class="field"><label>Update player fantasy points (CSV: name, points)</label><input id="pointsFile" type="file" accept=".csv,.xlsx,.xls"></div>
+<div class="scroll"><table><thead><tr><th>Player</th><th>Salary</th><th>Fantasy points</th></tr></thead><tbody id="pointsTable"></tbody></table></div>
+<button class="primary" id="savePoints">Save points & calculate scores</button>
+<div class="scroll" style="margin-top:16px"><table><thead><tr><th>Rank</th><th>Team</th><th>Captain</th><th>Score</th></tr></thead><tbody id="scoresTable"></tbody></table></div>
+</div></section>
+<div class="sub" style="text-align:center;padding:15px">Prototype only · Match data stays in this browser · Demo customer session only · No real authentication, server database, or payment is connected.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let state={match:null,players:[],lineups:[],bestId:null,published:false,points:{}};
+const store=()=>localStorage.setItem('fs_mvp',JSON.stringify(state));
+const load=()=>{try{const x=JSON.parse(localStorage.getItem('fs_mvp'));if(x)state=x}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(state.match?.currency||'$')+Number(n||0).toLocaleString('en-IN');
+function render(){
+ $('matchName').value=state.match?.name||'';$('matchDate').value=state.match?.date||'';$('salaryCap').value=state.match?.cap||50000;$('currency').value=state.match?.currency||'$';
+ $('playerCount').textContent=state.players.length+' players';$('lineupCount').textContent=state.lineups.length+' / 20 teams';
+ $('playersTable').innerHTML=state.players.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${esc(p.team)}</td><td>${esc(p.position)}</td><td>${money(p.salary)}</td><td><button data-delplayer="${i}">Remove</button></td></tr>`).join('');
+ const opts='<option value="">Select player</option>'+state.players.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${money(p.salary)}</option>`).join('');
+ ['captain','u1','u2','u3','u4','u5'].forEach(id=>{const old=$(id).value;$(id).innerHTML=opts;if(state.players.some(p=>p.name===old))$(id).value=old});
+ $('lineupsTable').innerHTML=state.lineups.map(l=>`<tr><td>${l.id}</td><td>${esc(l.captain)}</td><td>${l.utility.map(esc).join(', ')}</td><td>${money(l.salaryUsed)}</td><td>${l.id===state.bestId?'<span class="pill free">BEST / FREE</span>':'<span class="pill">LOCKED</span>'}</td><td><button data-edit="${l.id}">Edit</button> <button data-dellineup="${l.id}">Delete</button></td></tr>`).join('');
+ $('customerMatch').textContent=state.match?.name||'NBA Showdown';$('customerDate').textContent=state.match?.date?new Date(state.match.date).toLocaleString():'Match details will appear here.';
+ $('pubBadge').textContent=state.published?'Published':'Not published';$('customerNotice').textContent=state.published?'One selected Best Team is free. Unlock for the other 19 teams (payment integration not connected in this prototype).':'Admin must publish a match before customers can view lineups.';
+ const loggedIn=!!sessionStorage.getItem('fs_demo_customer');
+ $('authState').textContent=loggedIn?'Demo customer':'Guest';
+ $('authForm').classList.toggle('hidden',loggedIn);
+ $('customerLogout').classList.toggle('hidden',!loggedIn);
+ $('customerLogin').classList.toggle('hidden',loggedIn);
+ $('customerTeams').innerHTML=state.published?state.lineups.slice().sort((a,b)=>a.id-b.id).map(l=>{
+  const free=l.id===state.bestId;
+  const visible=free;
+  return `<div class="lineup ${free?'best':''}"><div class="between"><b>Team ${l.id}</b><span class="pill ${free?'free':'locked'}">${free?'FREE · BEST PICK':'LOCKED · PURCHASE REQUIRED'}</span></div>
+  ${visible?`<div class="players"><b>Captain:</b> ${esc(l.captain)}<br><b>Utility:</b> ${l.utility.map(esc).join(', ')}</div><small class="muted">Salary used: ${money(l.salaryUsed)}</small>`:`<div class="players">Lineup details are hidden until this match is unlocked.</div><small class="muted">One-time match unlock · payment integration pending</small>`}</div>`;
+ }).join(''):'';
+ $('customerNotice').textContent=!loggedIn?'Please continue as a demo customer to preview published matches.':(state.published?'Your Best Team is free. The other 19 lineups are locked until a secure match purchase is completed.':'No published NBA matches are available yet.');
+ $('pointsTable').innerHTML=state.players.map(p=>`<tr><td>${esc(p.name)}</td><td>${money(p.salary)}</td><td><input type="number" step="0.01" data-points="${esc(p.name)}" value="${state.points[p.name]??''}" placeholder="0"></td></tr>`).join('');
+ renderScores();store();
+}
+function validateLineup(captain,utility){
+ if(!captain||utility.length!==5||utility.some(x=>!x))return 'Select a Captain and all five Utility players.';
+ const all=[captain,...utility];if(new Set(all).size!==6)return 'All six players must be different.';
+ const byName=new Map(state.players.map(p=>[p.name,p]));if(all.some(n=>!byName.has(n)))return 'Every player must exist in the player pool.';
+ const used=byName.get(captain).salary*1.5+utility.reduce((s,n)=>s+byName.get(n).salary,0);
+ if(used>(state.match?.cap||50000))return `Salary cap exceeded: ${money(used)} > ${money(state.match?.cap||50000)}.`;
+ return {used};
+}
+function saveMatch(){const name=$('matchName').value.trim();if(!name)return alert('Enter a match name.');state.match={name,date:$('matchDate').value,cap:Number($('salaryCap').value)||50000,currency:$('currency').value};state.published=false;$('matchStatus').textContent='Match saved.';render()}
+function addPlayer(p){if(!p.name||!p.salary||Number(p.salary)<=0)throw Error('Player name and positive salary are required.');if(state.players.some(x=>x.name.toLowerCase()===p.name.toLowerCase()))throw Error('Duplicate player: '+p.name);state.players.push({name:p.name.trim(),team:p.team||'',position:p.position||'',salary:Number(p.salary)});}
+function csvRows(file,cb){const reader=new FileReader();reader.onload=e=>{try{let rows;if(file.name.match(/\.xlsx?$/i)){if(!window.XLSX)throw Error('Excel parser could not load. Use CSV or connect to the internet and retry.');const wb=XLSX.read(e.target.result,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});}else{const lines=e.target.result.split(/\r?\n/).filter(x=>x.trim());const headers=lines.shift().split(',').map(x=>x.trim().toLowerCase());rows=lines.map(line=>{const vals=line.split(',');return Object.fromEntries(headers.map((h,i)=>[h,(vals[i]||'').trim()]));});}cb(rows)}catch(err){alert(err.message)}};if(file.name.match(/\.xlsx?$/i))reader.readAsArrayBuffer(file);else reader.readAsText(file)}
+function renderScores(){const scores=state.lineups.map(l=>{const total=(Number(state.points[l.captain])||0)*1.5+l.utility.reduce((s,n)=>s+(Number(state.points[n])||0),0);return {...l,score:total}}).sort((a,b)=>b.score-a.score);$('scoresTable').innerHTML=scores.map((l,i)=>`<tr><td>${i+1}</td><td>Team ${l.id}</td><td>${esc(l.captain)}</td><td>${l.score.toFixed(2)}</td></tr>`).join('')}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['admin','customer','results'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));render()});
+$('saveMatch').onclick=saveMatch;
+$('addPlayer').onclick=()=>{try{addPlayer({name:$('pName').value,team:$('pTeam').value,position:$('pPos').value,salary:$('pSalary').value});['pName','pTeam','pPos','pSalary'].forEach(id=>$(id).value='');render()}catch(e){alert(e.message)}};
+$('playerFile').onchange=e=>{const f=e.target.files[0];if(!f)return;csvRows(f,rows=>{let n=0;try{rows.forEach(r=>{addPlayer({name:r.name||r.player,team:r.team,position:r.position||r.pos,salary:r.salary});n++});render();alert(n+' players imported.')}catch(err){alert(n+' imported before error: '+err.message);render()}})};
+
+$('lineupFile').onchange=e=>{
+ const f=e.target.files[0]; if(!f)return;
+ csvRows(f, rows=>{
+  let imported=0, errors=[];
+  const norm=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[String(k).trim().toLowerCase().replace(/\s+/g,'_'),String(v??'').trim()]));
+  rows.forEach((raw,idx)=>{
+   const r=norm(raw);
+   const id=Number(r.team_id||r.id);
+   const captain=r.captain;
+   const utility=[r.utility1||r.utility_1,r.utility2||r.utility_2,r.utility3||r.utility_3,r.utility4||r.utility_4,r.utility5||r.utility_5];
+   if(!Number.isInteger(id)||id<1||id>20){errors.push(`Row ${idx+2}: team_id must be 1–20`);return;}
+   const v=validateLineup(captain,utility);
+   if(typeof v==='string'){errors.push(`Team ${id}: ${v}`);return;}
+   const lineup={id,captain,utility,salaryUsed:v.used};
+   const old=state.lineups.findIndex(x=>x.id===id);
+   if(old>=0)state.lineups[old]=lineup;else state.lineups.push(lineup);
+   imported++;
+  });
+  state.published=false;
+  $('validation').innerHTML=`<div class="notice">${imported} lineup(s) imported successfully.</div>`+
+    (errors.length?`<div class="notice warn">${errors.slice(0,8).map(esc).join('<br>')}${errors.length>8?`<br>And ${errors.length-8} more errors.`:''}</div>`:'');
+  render();
+  e.target.value='';
+ });
+};
+
+$('saveLineup').onclick=()=>{const id=Number($('teamId').value),captain=$('captain').value,utility=['u1','u2','u3','u4','u5'].map(x=>$(x).value);if(!Number.isInteger(id)||id<1||id>20)return alert('Team ID must be 1–20.');const v=validateLineup(captain,utility);if(typeof v==='string')return $('validation').textContent=v;const old=state.lineups.findIndex(x=>x.id===id);const l={id,captain,utility,salaryUsed:v.used};if(old>=0)state.lineups[old]=l;else state.lineups.push(l);state.published=false;$('validation').textContent=`Team ${id} saved. Salary used: ${money(v.used)}.`;render()};
+$('chooseBest').onclick=()=>{const id=Number($('teamId').value);if(!state.lineups.some(x=>x.id===id))return alert('Save that team first.');state.bestId=id;state.published=false;render();$('publishStatus').textContent='Best Team selected.'};
+$('publish').onclick=()=>{if(!state.match)return alert('Save a match first.');if(state.lineups.length!==20)return alert('Upload or enter exactly 20 valid teams before publishing.');if(!state.bestId)return alert('Select your Best Team first.');state.published=true;render();$('publishStatus').textContent='Published in this browser preview.'};
+$('clearLineups').onclick=()=>{if(confirm('Delete all lineups?')){state.lineups=[];state.bestId=null;state.published=false;render()}};
+$('downloadPlayers').onclick=()=>download('players_template.csv','name,team,position,salary\nLeBron James,LAL,F,12000\n');
+$('downloadLineups').onclick=()=>download('lineups_template.csv','team_id,captain,utility1,utility2,utility3,utility4,utility5\n1,LeBron James,Stephen Curry,Anthony Davis,Klay Thompson,Draymond Green,Austin Reaves\n');
+function download(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+$('savePoints').onclick=()=>{document.querySelectorAll('[data-points]').forEach(i=>{if(i.value!=='')state.points[i.dataset.points]=Number(i.value)});render();alert('Points saved and lineup scores calculated.')};
+$('pointsFile').onchange=e=>{const f=e.target.files[0];if(!f)return;csvRows(f,rows=>{rows.forEach(r=>{const n=r.name||r.player;if(n)state.points[n]=Number(r.points)||0});render();alert('Fantasy points imported.')})};
+document.addEventListener('click',e=>{const d=e.target.dataset;if(d.delplayer!==undefined){state.players.splice(Number(d.delplayer),1);state.lineups=[];state.bestId=null;state.published=false;render()}if(d.dellineup){state.lineups=state.lineups.filter(l=>l.id!==Number(d.dellineup));if(state.bestId===Number(d.dellineup))state.bestId=null;state.published=false;render()}if(d.edit){const l=state.lineups.find(x=>x.id===Number(d.edit));$('teamId').value=l.id;['captain','u1','u2','u3','u4','u5'].forEach((id,i)=>$(id).value=i===0?l.captain:l.utility[i-1]);$('validation').textContent='Editing Team '+l.id}});
+
+$('customerLogin').onclick=()=>{
+ const name=$('customerNameInput').value.trim(), email=$('customerEmailInput').value.trim();
+ if(!name||!email||!email.includes('@'))return alert('Enter a name and valid email address.');
+ sessionStorage.setItem('fs_demo_customer',JSON.stringify({name,email}));
+ $('authMessage').textContent='Signed in as '+name+' (demo session only).';
+ render();
+};
+$('customerLogout').onclick=()=>{sessionStorage.removeItem('fs_demo_customer');$('authMessage').textContent='You are signed out.';render()};
+
+$('resetBtn').onclick=()=>{if(confirm('Reset all demo data stored in this browser?')){localStorage.removeItem('fs_mvp');state={match:null,players:[],lineups:[],bestId:null,published:false,points:{}};render()}};
+load();render();
+</script></body></html>
